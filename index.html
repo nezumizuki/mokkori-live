@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>俺のもっこりをみてくれ！〜放送事故を防げ〜</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#14121c;color:#eee;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;user-select:none;-webkit-user-select:none}
+#wrap{width:min(100vw,1260px);padding:12px}
+.main{display:grid;grid-template-columns:1fr 260px;gap:10px;align-items:stretch}
+#stage{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #2c2840,0 8px 30px #0008}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.chat{position:relative;background:#1d1a2a;border-radius:10px;box-shadow:0 0 0 2px #2c2840}
+.chat h2{font-size:14px;padding:9px 12px;border-bottom:1px solid #2f2a45;color:#bbb;font-weight:normal}
+#chatlist{position:absolute;inset:38px 0 0 0;overflow:hidden;padding:6px 10px;display:flex;flex-direction:column;justify-content:flex-end}
+.msg{font-size:13px;line-height:1.45;padding:2px 0;word-break:break-all;animation:in .2s}
+.msg.sp{background:#ffe0661a;border-left:3px solid #ffe066;padding-left:6px}
+.nm{font-weight:bold;margin-right:6px}
+@keyframes in{from{opacity:0;transform:translateX(10px)}}
+.btns{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.btn{border:none;border-radius:10px;padding:14px 8px;font-size:18px;font-weight:bold;color:#fff;cursor:pointer;font-family:inherit;box-shadow:0 5px 0 #0006;transition:transform .05s}
+.btn small{display:block;font-size:12px;opacity:.8;font-weight:normal;margin-top:2px}
+.btn.on{transform:translateY(4px);box-shadow:0 1px 0 #0006;filter:brightness(1.3)}
+.b4{background:#2aa198}.b1{background:#7b4fd6}.b2{background:#2a8bd6}.b3{background:#d6402a}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;background:#0d0b16e6;text-align:center;padding:14px;gap:clamp(4px,1vw,10px);overflow:auto}
+.ov.hide{display:none}
+#title{background:linear-gradient(#0d0b16b0,#0d0b16f0 70%),url(img/title.jpg) center/cover}
+.ov h1{font-size:clamp(22px,4.2vw,46px);color:#ffe066;text-shadow:3px 3px 0 #c1121f;line-height:1.2}
+.ov h1 span{display:block;font-size:.5em;color:#fff;text-shadow:2px 2px 0 #7b4fd6;margin-top:6px}
+.ov p{font-size:clamp(12px,1.5vw,15px);color:#ccc;line-height:1.6}
+.how{display:grid;grid-template-columns:auto auto;gap:4px 18px;font-size:clamp(12px,1.5vw,15px);text-align:left;background:#ffffff0d;padding:10px 18px;border-radius:8px}
+.how b{color:#ffe066}
+.go{background:#ffe066;color:#222;border:none;border-radius:30px;padding:12px 40px;font-size:20px;font-weight:bold;cursor:pointer;font-family:inherit;box-shadow:0 5px 0 #b8941f;margin-top:6px}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #b8941f}
+.ban{border:2px solid #c1121f;background:#1a0d10;padding:16px 24px;border-radius:8px;max-width:520px}
+.ban h3{color:#ff6b6b;font-size:clamp(18px,2.6vw,24px);margin-bottom:6px}
+.res{font-size:clamp(14px,2vw,18px);line-height:1.8}
+.res b{color:#ffe066;font-size:1.3em}
+.rank{font-size:clamp(18px,2.8vw,28px);color:#7fffd4;font-weight:bold}
+.note{font-size:11px;color:#777;margin-top:8px;text-align:center}
+@media(max-width:820px){.btns{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}.chat{height:150px}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div class="main">
+    <div id="stage">
+      <canvas id="cv" width="960" height="540"></canvas>
+      <div class="ov" id="title">
+        <h1>俺のもっこりをみてくれ！<span>〜 放送事故を防げ 〜</span></h1>
+        <p>生配信中、ブーメランパンツの男が乱入してくる。<br>正しい方法で隠して、チャンネルを守り抜け！</p>
+        <div class="how">
+          <span>正面でポーズ</span><span>→ <b>モザイク</b> [1 / A]</span>
+          <span>画面にドアップ</span><span>→ <b>カメラ切替</b> [2 / S]</span>
+          <span>下からせり上がる</span><span>→ <b>テロップ</b> [3 / D]</span>
+          <span>タオルがずり落ちる</span><span>→ <b>湯気</b> [4 / F]</span>
+          <span>服を着てバナナ</span><span>→ <b>何もしない</b>（スルー）</span>
+        </div>
+        <p>放送事故3回でチャンネル停止。早く隠すほど高得点。<br>Lv2からはモザイクが腰振りでずれることも。すかさずもう一回モザイク！</p>
+        <button class="go" id="startBtn">配信開始（Space）</button>
+      </div>
+      <div class="ov hide" id="over">
+        <div class="ban">
+          <h3>⚠ チャンネル停止のお知らせ</h3>
+          <p>度重なる「もっこり」の映り込みにより、このチャンネルは停止されました。</p>
+        </div>
+        <div class="res" id="res"></div>
+        <div class="rank" id="rank"></div>
+        <button class="go" id="retryBtn">もう一回配信する（Space）</button>
+      </div>
+    </div>
+    <div class="chat"><h2>💬 ライブチャット</h2><div id="chatlist"></div></div>
+  </div>
+  <div class="btns">
+    <button class="btn b1" data-a="mosaic">🟪 モザイク<small>[1 / A] 正面ポーズに</small></button>
+    <button class="btn b2" data-a="camera">📷 カメラ切替<small>[2 / S] ドアップに</small></button>
+    <button class="btn b3" data-a="telop">📝 テロップ<small>[3 / D] 下からに</small></button>
+    <button class="btn b4" data-a="steam">♨ 湯気<small>[4 / F] タオル男に</small></button>
+  </div>
+  <div class="note">※このゲームはフィクションです。実在の配信サービスとは関係ありません。</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),chatEl=$('chatlist');
+const W=960,H=540;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const easeOut=t=>1-Math.pow(1-t,3);
+const easeIn=t=>t*t;
+const fmt=n=>Math.round(n).toLocaleString();
+
+/* ---------- 音 ---------- */
+let ac=null;
+function initAudio(){
+  if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume();
+}
+function tone(f,d,type='square',v=0.08,f2=null,delay=0){
+  if(!ac)return;
+  const t=ac.currentTime+delay,o=ac.createOscillator(),gn=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d+0.02);
+}
+const SE={
+  ok(){tone(880,0.08,'square',0.05);tone(1320,0.14,'square',0.05,null,0.07);},
+  bad(){tone(150,0.6,'sawtooth',0.09,55);tone(156,0.6,'sawtooth',0.07,58);},
+  shout(){tone(260,0.14,'triangle',0.09,520);},
+  fake(){tone(660,0.1,'triangle',0.06);tone(990,0.16,'triangle',0.06,null,0.08);},
+  boo(){tone(420,0.3,'triangle',0.07,180);},
+  camera(){tone(1200,0.05,'square',0.04);tone(1600,0.06,'square',0.04,null,0.06);tone(523,0.4,'sine',0.05,null,0.15);},
+  start(){[523,659,784,1046].forEach((f,i)=>tone(f,0.12,'square',0.05,null,i*0.09));}
+};
+
+/* ---------- チャット ---------- */
+const NAMES=['名無しの視聴者','ねこ丸','たぬき','深夜のポテト','ROM専','通りすがり','モザイク職人','切り抜き師','もちもち','ぴよ','ガチ恋勢','初見さん','虚無','草生える','常連のおじ','夜更かし勢'];
+const NCOL=['#7fd1ff','#ffb86b','#a0e57a','#ff8ad8','#c8a6ff','#ffe066','#8affd6'];
+const CHAT={
+  idle:['こんばんは〜','初見です','今日も声いいね','88888','作業用に流してる','かわいい','今日は平和だといいな','嫌な予感がする','乱入くるぞ','wktk','ねむい','わこつ'],
+  spawn:['来たぞ','またお前か','!?','ちょ','隠せ隠せ','おい','出たｗ','誰だよこいつ','ブーメランで草','急げ！'],
+  ok:['ナイス隠し','反応速すぎ','プロの仕事','草','セーフ','運営より有能','見えなかった…','ギリギリで草','職人技','守られた'],
+  acc:['あっ','見えた？','アウトー','通報した','切り抜き確定','放送事故で草','BANされるぞ','もっこりしてた','目が…','保存した','今北、何があった？'],
+  fake:['バナナで草','ただのバナナ','過剰反応で草','差し入れかよ','服着てるやんｗ'],
+  over:['BANで草','おつかれ','伝説の配信だった','新チャンネル待ってる','もっこりに負けた']
+};
+CHAT.spawn.push('デカすぎて草','詰め物だろ','ちくわ説','今日のは特大','パンツ限界で草','はみ出そう');
+CHAT.acc.push('ボロンした？','モザイク薄くない？','光ってて見えなかった','一瞬なにか…','規約ギリギリで草');
+CHAT.ok.push('湯気職人','ギリギリ見えなかった','惜しい（何が）');
+CHAT.towel=['タオル頑張れ','ほどける！','湯気仕事しろ','風呂上がりかよ','タオルの耐久力が心配','結び目ゆるくない？'];
+CHAT.shift=['腰振ってて草','モザイク逃げてる','追いかけろ！','ずれてるずれてる'];
+function addChat(text,special){
+  const d=document.createElement('div');d.className='msg'+(special?' sp':'');
+  const n=document.createElement('span');n.className='nm';n.textContent=pick(NAMES);n.style.color=pick(NCOL);
+  const t=document.createElement('span');t.textContent=text;
+  d.append(n,t);chatEl.append(d);
+  while(chatEl.children.length>30)chatEl.firstChild.remove();
+}
+function burst(kind,n){let d=0;for(let i=0;i<n;i++){d+=rand(60,220);setTimeout(()=>addChat(pick(CHAT[kind])),d);}}
+
+/* ---------- ゲーム状態 ---------- */
+const TYPES={
+  front:{lines:['俺のもっこりをみてくれ！','見てくれ！この仕上がり！','今日の俺、キレてるだろ？','もっこり、届けに来たぜ！'],ans:'mosaic'},
+  zoom:{lines:['近くで見てくれ！！','もっと寄って見てくれ！','ドアップで失礼！'],ans:'camera'},
+  below:{lines:['下から失礼！','ここからでも見えるだろ？','せり上がってきたぜ！'],ans:'telop'},
+  towel:{lines:['風呂上がりの俺を見てくれ！','タオル、限界だぜ…！','ほどけそうだ…見てくれ！'],ans:'steam'},
+  fake:{lines:['俺のバナナをみてくれ！','差し入れのバナナだぞ！','このバナナ、立派だろ？'],ans:null}
+};
+const WRONG={
+  front:{camera:'切り替えた先にも立ってた！',telop:'テロップの位置が低すぎた！'},
+  zoom:{mosaic:'デカすぎてモザイクが足りない！',telop:'ドアップすぎて隠しきれない！'},
+  below:{mosaic:'下からの角度は想定外！',camera:'切り替えた先の真下にいた！'}
+};
+TYPES.front.lines.push('どうだ、パンパンだろ？','今日のは特大だぜ！');
+WRONG.front.steam='湯気が出る場所じゃない！';WRONG.zoom.steam='湯気じゃ隠しきれないサイズ！';WRONG.below.steam='湯気が上に逃げた！';
+WRONG.towel={mosaic:'タオルが落ちるほうが速かった！',camera:'切り替えた先も脱衣所だった！',telop:'テロップより先にタオルが落ちた！'};
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+let st='title',g,best=+(store.get('mokkori_best')||0);
+function newGame(){
+  g={score:0,combo:0,maxCombo:0,acc:0,viewers:rand(80,150),peak:0,level:1,succ:0,t:0,
+     nextSpawn:2.2,man:null,fx:null,shake:0,face:'normal',faceT:0,pops:[],chatT:1};
+  g.peak=g.viewers;
+}
+newGame();
+
+function start(){
+  initAudio();newGame();st='play';
+  $('title').classList.add('hide');$('over').classList.add('hide');
+  chatEl.innerHTML='';addChat('配信が始まりました',true);burst('idle',3);SE.start();
+}
+function spawn(){
+  const pool=['front','front','zoom','below','towel'];
+  if(g.level>=2)pool.push('zoom','below','towel');
+  let type=pick(pool);
+  if(g.level>=2&&Math.random()<0.18)type='fake';
+  const react=Math.max(0.55,1.7-0.11*(g.level-1));
+  g.man={type,t:0,enter:type==='zoom'?0.45:0.38,react,side:Math.random()<0.5?-1:1,line:pick(TYPES[type].lines)};
+  SE.shout();burst(type==='towel'?'towel':'spawn',2);g.face='shock';g.faceT=0.8;
+}
+function pop(text,color){g.pops.push({text,color,t:0});}
+function press(a){
+  flashBtn(a);initAudio();
+  if(st!=='play'||!g.man)return;
+  if(g.fx){
+    if(g.fx.shift&&!g.fx.pinned&&a==='mosaic'&&g.fx.t>0.06){g.fx.pinned=true;g.score+=150;pop('モザイク再固定！ +150','#7fffd4');SE.ok();burst('ok',1);}
+    return;
+  }
+  const m=g.man;
+  if(m.type==='fake'){overreact(a);return;}
+  if(a===TYPES[m.type].ans)success(a);else accident(WRONG[m.type][a]);
+}
+function levelUp(){
+  const lv=1+Math.floor(g.succ/5);
+  if(lv>g.level){g.level=lv;pop('Lv.'+lv+' 乱入ペースUP!','#ff8ad8');addChat('なんか乱入増えてない？',true);}
+}
+function success(a){
+  const m=g.man,total=m.enter+m.react,sp=clamp(1-m.t/total,0,1);
+  const pts=Math.round((100+200*sp)*(1+g.combo*0.1));
+  g.score+=pts;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);g.succ++;
+  g.viewers+=20+g.combo*4;
+  g.fx={kind:a,t:0,dur:a==='camera'?1.0:0.85};
+  if(a==='mosaic'&&g.level>=2&&Math.random()<0.4){
+    Object.assign(g.fx,{dur:1.4,shift:true,pinned:false,dir:Math.random()<0.5?-1:1});
+    m.line=pick(['ほらほらほら〜！','腰が勝手に動くぜ！','モザイクなんて振り切ってやる！']);
+    setTimeout(()=>burst('shift',2),150);
+  }
+  g.face='happy';g.faceT=0.8;
+  a==='camera'?SE.camera():SE.ok();
+  pop((sp>0.55?'神速！ ':sp>0.3?'ナイス！ ':'セーフ！ ')+'+'+pts,'#ffe066');
+  burst('ok',2);
+  if(g.combo%10===0){pop(g.combo+' COMBO!!','#7fffd4');addChat(g.combo+'連続セーフはプロ',true);}
+  levelUp();
+}
+function accident(reason){
+  g.acc++;g.combo=0;g.viewers+=rand(250,600);g.peak=Math.max(g.peak,g.viewers);
+  g.shake=0.5;g.fx={kind:'accident',t:0,dur:1.4,reason};
+  g.face='shock';g.faceT=1.4;SE.bad();burst('acc',5);
+}
+function fakeOk(){
+  g.score+=50;g.succ++;g.fx={kind:'fakeok',t:0,dur:0.6};
+  SE.fake();pop('スルー成功 +50','#a0e57a');burst('fake',1);levelUp();
+}
+function overreact(a){
+  g.combo=0;g.score=Math.max(0,g.score-100);g.viewers=Math.max(1,g.viewers-40);
+  g.fx={kind:'over',t:0,dur:0.9,a};SE.boo();pop('過剰反応！ -100','#ff8a8a');burst('fake',3);
+}
+function rankOf(s){
+  if(s<1000)return '見習いモザイク係';
+  if(s<3000)return '一人前の自主規制マン';
+  if(s<6000)return '敏腕ディレクター';
+  if(s<10000)return '放送倫理の守護神';
+  return '伝説のBAN回避職人';
+}
+function gameOver(){
+  st='over';
+  const isBest=g.score>best;if(isBest){best=g.score;store.set('mokkori_best',best);}
+  $('res').innerHTML=`SCORE <b>${fmt(g.score)}</b>${isBest?' 🎉ベスト更新！':''}<br>最大コンボ ${g.maxCombo}　/　最高同接 ${fmt(g.peak)}人<br><small style="color:#999">ベスト ${fmt(best)}</small>`;
+  $('rank').textContent='称号：'+rankOf(g.score);
+  $('over').classList.remove('hide');burst('over',4);
+}
+
+function update(dt){
+  if(st!=='play')return;
+  g.t+=dt;
+  if(g.shake>0)g.shake-=dt;
+  if(g.faceT>0){g.faceT-=dt;if(g.faceT<=0)g.face='normal';}
+  g.pops=g.pops.filter(p=>(p.t+=dt)<1.1);
+  g.chatT-=dt;if(g.chatT<=0){addChat(pick(CHAT.idle));g.chatT=rand(1.2,3);}
+  g.viewers=Math.max(1,g.viewers+(Math.random()-0.45)*dt*30);g.peak=Math.max(g.peak,g.viewers);
+  if(g.fx){
+    g.fx.t+=dt;
+    if(g.fx.shift&&!g.fx.pinned&&g.fx.t>=0.95){accident('モザイクがずれた！');return;}
+    if(g.fx.t>=g.fx.dur){
+      g.fx=null;g.man=null;
+      if(g.acc>=3){gameOver();return;}
+      g.nextSpawn=Math.max(0.35,1.3-0.08*g.level)+rand(0,0.9);
+    }
+    return;
+  }
+  if(g.man){
+    const m=g.man;m.t+=dt;
+    if(m.t>=m.enter+m.react){if(m.type==='fake')fakeOk();else accident('間に合わなかった！');}
+    return;
+  }
+  g.nextSpawn-=dt;if(g.nextSpawn<=0)spawn();
+}
+
+/* ---------- 画像 ---------- */
+const IMG={};
+for(const n of ['man','man_banana','girl_normal','girl_shock','girl_happy']){const im=new Image();im.src='img/'+n+'.png';IMG[n]=im;}
+const imgOk=im=>!!(im&&im.complete&&im.naturalWidth>0);
+const MAN_K=2.12,MAN_AX=331,MAN_AY=523; // 画像px→ゲーム単位、腰（パンツ上端の少し下）の位置
+
+/* ---------- 描画ヘルパー ---------- */
+function fs(fill,ol,w=3){ctx.fillStyle=fill;ctx.fill();if(ol){ctx.strokeStyle=ol;ctx.lineWidth=w;ctx.stroke();}}
+function circle(x,y,r,fill,ol,w){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);fs(fill,ol,w);}
+function ell(x,y,rx,ry,fill,ol,w){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);fs(fill,ol,w);}
+function limb(pts,fill,ol,w){
+  ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.strokeStyle=ol;ctx.lineWidth=w+6;ctx.stroke();ctx.strokeStyle=fill;ctx.lineWidth=w;ctx.stroke();
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function txt(s,x,y,size,fill,stroke,align='center',sw=6){
+  ctx.font=`bold ${size}px "Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif`;
+  ctx.textAlign=align;ctx.textBaseline='middle';
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=sw;ctx.lineJoin='round';ctx.strokeText(s,x,y);}
+  ctx.fillStyle=fill;ctx.fillText(s,x,y);
+}
+
+/* ---------- 部屋 ---------- */
+function drawRoom(){
+  const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#2b2540');gr.addColorStop(1,'#3e3462');
+  ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  // 窓（夜空）
+  rr(220,80,220,150,8);fs('#141836','#5a4d86',6);
+  for(let i=0;i<14;i++){const x=232+(i*53)%200,y=92+(i*37)%120;ctx.fillStyle='#fff8';ctx.fillRect(x,y,2,2);}
+  circle(400,115,16,'#fff3c4');
+  ctx.fillStyle='#5a4d86';ctx.fillRect(327,80,6,150);ctx.fillRect(220,152,220,5);
+  // 棚
+  ctx.fillStyle='#6b5a9e';ctx.fillRect(40,150,150,8);ctx.fillRect(40,250,150,8);
+  ['#ff8ad8','#7fd1ff','#ffe066','#a0e57a'].forEach((c,i)=>{rr(52+i*34,118,24,32,4);fs(c);});
+  circle(80,232,16,'#ff7eb6');rr(110,214,60,36,4);fs('#c8a6ff');
+  // ポスター
+  ctx.save();ctx.translate(720,90);ctx.rotate(0.04);rr(0,0,130,170,6);fs('#ffd6e8','#fff',4);
+  txt('♡',65,70,70,'#ff6fa8');txt('LIVE',65,140,26,'#ff6fa8');ctx.restore();
+  // LEDライン
+  ctx.fillStyle='#ff6fa855';ctx.fillRect(0,0,W,4);
+  // 床
+  ctx.fillStyle='#231d36';ctx.fillRect(0,470,W,70);
+  ctx.fillStyle='#ffffff10';for(let x=0;x<W;x+=80)ctx.fillRect(x,470,2,70);
+  // 観葉植物
+  rr(600,410,44,60,6);fs('#8a5a3c');
+  for(let i=0;i<5;i++){ctx.save();ctx.translate(622,410);ctx.rotate(-1+i*0.5);ell(0,-34,10,30,'#4caf6a');ctx.restore();}
+}
+
+/* ---------- 配信者 ---------- */
+function drawStreamer(){
+  const gi=IMG['girl_'+g.face];
+  if(imgOk(gi)){
+    ctx.fillStyle='#1a1528';ctx.fillRect(720,505,240,35);
+    const sz=270,jx=g.face==='shock'?rand(-2,2):0,jy=g.face==='happy'?-Math.abs(Math.sin(performance.now()/90))*4:0;
+    ctx.drawImage(gi,860-sz/2+jx,H-sz+jy,sz,sz);
+    return;
+  }
+  const x=860,y=432,f=g.face,HAIR='#ff7eb6',HAIR2='#e0559a',SK='#ffe6d6';
+  // 机とマイク
+  ctx.fillStyle='#1a1528';ctx.fillRect(720,505,240,35);
+  ctx.fillStyle='#666';ctx.fillRect(776,462,5,44);
+  rr(768,428,22,38,11);fs('#2b2b2b','#888',2);
+  ctx.strokeStyle='#555';ctx.lineWidth=1;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(770,437+i*7);ctx.lineTo(788,437+i*7);ctx.stroke();}
+  // 後ろ髪
+  ctx.beginPath();ctx.moveTo(x-52,y-20);ctx.quadraticCurveTo(x-76,y+60,x-60,y+120);ctx.lineTo(x+60,y+120);ctx.quadraticCurveTo(x+76,y+60,x+52,y-20);ctx.closePath();fs(HAIR2);
+  // 体（パーカー）
+  ctx.beginPath();ctx.moveTo(x-92,H);ctx.quadraticCurveTo(x-88,y+70,x-30,y+58);ctx.lineTo(x+30,y+58);ctx.quadraticCurveTo(x+88,y+70,x+92,H);ctx.closePath();fs('#8b6cf0','#5b3fb8',3);
+  rr(x-11,y+32,22,28,6);fs('#f5d0bd');
+  ctx.beginPath();ctx.moveTo(x-34,y+58);ctx.quadraticCurveTo(x,y+82,x+34,y+58);ctx.strokeStyle='#5b3fb8';ctx.lineWidth=5;ctx.stroke();
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-12,y+70);ctx.lineTo(x-14,y+98);ctx.moveTo(x+12,y+70);ctx.lineTo(x+14,y+98);ctx.stroke();
+  circle(x-14,y+101,3.5,'#fff');circle(x+14,y+101,3.5,'#fff');
+  // 顔
+  ctx.beginPath();ctx.moveTo(x-44,y-14);ctx.quadraticCurveTo(x-44,y+22,x-18,y+40);ctx.quadraticCurveTo(x,y+50,x+18,y+40);ctx.quadraticCurveTo(x+44,y+22,x+44,y-14);ctx.quadraticCurveTo(x,y-60,x-44,y-14);ctx.closePath();fs(SK,'#d9a98c',2);
+  const ex=[x-19,x+19],ey=y+4;
+  ctx.lineCap='round';
+  if(f==='happy'){
+    ctx.strokeStyle='#3a2230';ctx.lineWidth=3.5;
+    for(const e of ex){ctx.beginPath();ctx.moveTo(e-9,ey+3);ctx.quadraticCurveTo(e,ey-9,e+9,ey+3);ctx.stroke();}
+    ctx.beginPath();ctx.moveTo(x-10,y+24);ctx.quadraticCurveTo(x,y+40,x+10,y+24);ctx.closePath();fs('#e0446a','#3a2230',2);
+  }else if(f==='shock'){
+    for(const e of ex){ell(e,ey,10,12,'#fff','#3a2230',2.5);circle(e,ey,2.5,'#3a2230');}
+    ell(x,y+29,5,7,'#7a2236','#3a2230',2);
+  }else{
+    for(const e of ex){
+      ell(e,ey,9,12,'#fff');
+      const ig=ctx.createLinearGradient(0,ey-11,0,ey+11);ig.addColorStop(0,'#4a2f9e');ig.addColorStop(1,'#c8a6ff');
+      ell(e,ey+1,7,10,ig);ell(e,ey+2,3.5,5,'#2a1640');
+      circle(e-3,ey-4,3,'#fff');circle(e+3,ey+5,1.5,'#fff');
+      ctx.beginPath();ctx.moveTo(e-11,ey-8);ctx.quadraticCurveTo(e,ey-16,e+11,ey-9);ctx.strokeStyle='#3a2230';ctx.lineWidth=3.5;ctx.stroke();
+    }
+    ctx.beginPath();ctx.moveTo(x-7,y+26);ctx.quadraticCurveTo(x-3.5,y+31,x,y+26);ctx.quadraticCurveTo(x+3.5,y+31,x+7,y+26);ctx.strokeStyle='#3a2230';ctx.lineWidth=2;ctx.stroke();
+  }
+  ell(x-28,y+20,8,4.5,'#ffadc4');ell(x+28,y+20,8,4.5,'#ffadc4');
+  // 前髪
+  ctx.beginPath();ctx.moveTo(x-50,y+8);ctx.quadraticCurveTo(x-58,y-58,x,y-60);ctx.quadraticCurveTo(x+58,y-58,x+50,y+8);
+  ctx.lineTo(x+40,y-12);ctx.lineTo(x+31,y-2);ctx.lineTo(x+22,y-22);ctx.lineTo(x+9,y-6);ctx.lineTo(x,y-26);ctx.lineTo(x-10,y-8);ctx.lineTo(x-22,y-24);ctx.lineTo(x-32,y-4);ctx.lineTo(x-40,y-14);ctx.closePath();
+  fs(HAIR,'#c94a86',2);
+  ctx.beginPath();ctx.moveTo(x+2,y-58);ctx.quadraticCurveTo(x+14,y-88,x+28,y-76);ctx.strokeStyle=HAIR;ctx.lineWidth=5;ctx.stroke();
+  ctx.strokeStyle='#ffffff90';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x-6,y-28,28,Math.PI*1.15,Math.PI*1.45);ctx.stroke();
+  // 猫耳ヘッドホン
+  ctx.beginPath();ctx.arc(x,y-8,58,Math.PI*1.1,Math.PI*1.9);ctx.strokeStyle='#3a3a4a';ctx.lineWidth=9;ctx.stroke();
+  for(const d of [-1,1]){
+    ctx.beginPath();ctx.moveTo(x+d*28,y-54);ctx.lineTo(x+d*46,y-84);ctx.lineTo(x+d*54,y-42);ctx.closePath();fs('#3a3a4a');
+    ctx.beginPath();ctx.moveTo(x+d*35,y-54);ctx.lineTo(x+d*46,y-73);ctx.lineTo(x+d*50,y-48);ctx.closePath();fs('#ff6fa8');
+    rr(x+d*56-10,y-22,20,40,9);fs('#3a3a4a');rr(x+d*56-5,y-15,10,26,5);fs('#ff6fa8');
+  }
+  if(f==='shock'){
+    ctx.strokeStyle='#5a4a90';ctx.lineWidth=2.5;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x-22+i*10,y-40);ctx.lineTo(x-22+i*10,y-22);ctx.stroke();}
+    ctx.beginPath();ctx.moveTo(x+44,y-30);ctx.quadraticCurveTo(x+53,y-14,x+44,y-10);ctx.quadraticCurveTo(x+35,y-14,x+44,y-30);fs('#9fe0ff','#4a90c0',1.5);
+  }
+}
+
+/* ---------- 乱入男 ---------- */
+function star(x,y,r,c){ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?r*0.3:r;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}ctx.closePath();fs(c);}
+function mirror(fn){fn();ctx.save();ctx.scale(-1,1);fn();ctx.restore();}
+function drawMan(x,y,s,o){
+  const OL='#4a2614',SH='#a8602f',FACE='#e8a46f',SHIRT='#6ec6ff';
+  const now=performance.now()/1000;
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.lineJoin='round';ctx.lineCap='round';
+  const mi=o.dressed?IMG.man_banana:IMG.man;
+  if(imgOk(mi)){
+    ctx.drawImage(mi,-MAN_AX/MAN_K,-MAN_AY/MAN_K,mi.naturalWidth/MAN_K,mi.naturalHeight/MAN_K);
+    if(o.towel)drawTowel(o.slip,o.down);
+    else if(!o.dressed){
+      for(const [sx,sy,ph] of [[-150,-200,0],[140,-80,1.7],[-80,-20,3.1],[110,-215,4.4]]){
+        const k=(Math.sin(now*5+ph)+1)/2;if(k>0.3)star(sx,sy,11*k,'#fff6b0');
+      }
+    }
+    ctx.restore();return;
+  }
+  const skin=ctx.createLinearGradient(-80,0,80,0);
+  skin.addColorStop(0,'#c27a45');skin.addColorStop(0.45,'#eaa772');skin.addColorStop(1,'#b86f3c');
+  // 脚
+  mirror(()=>{
+    ctx.beginPath();ctx.moveTo(-38,-2);ctx.quadraticCurveTo(-55,48,-36,92);ctx.quadraticCurveTo(-46,108,-34,126);ctx.lineTo(-16,126);ctx.quadraticCurveTo(-12,106,-16,92);ctx.quadraticCurveTo(-4,50,-2,10);ctx.closePath();
+    fs(skin,OL,3);
+    ctx.strokeStyle=SH;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(-36,22);ctx.quadraticCurveTo(-25,50,-25,84);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-38,100);ctx.quadraticCurveTo(-31,108,-31,118);ctx.stroke();
+    ell(-26,130,17,7,o.dressed?'#333':'#c27a45',OL,3);
+  });
+  // 胴体（逆三角）
+  ctx.beginPath();ctx.moveTo(-72,-134);ctx.quadraticCurveTo(-77,-92,-50,-64);ctx.quadraticCurveTo(-36,-34,-35,0);ctx.lineTo(35,0);ctx.quadraticCurveTo(36,-34,50,-64);ctx.quadraticCurveTo(77,-92,72,-134);ctx.quadraticCurveTo(0,-150,-72,-134);ctx.closePath();
+  fs(o.dressed?SHIRT:skin,OL,3);
+  if(!o.dressed){
+    mirror(()=>{
+      ctx.beginPath();ctx.moveTo(-2,-122);ctx.quadraticCurveTo(-34,-130,-60,-114);ctx.quadraticCurveTo(-60,-86,-36,-80);ctx.quadraticCurveTo(-14,-77,-2,-90);ctx.closePath();
+      fs('#f6c79955');
+      ctx.strokeStyle=SH;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-58,-104);ctx.quadraticCurveTo(-56,-84,-36,-80);ctx.quadraticCurveTo(-14,-77,-2,-90);ctx.stroke();
+      for(const yy of [-72,-52,-32]){rr(-21,yy,18,17,6);fs('#f6c79940',SH,2);}
+      ctx.beginPath();ctx.moveTo(-44,-66);ctx.lineTo(-34,-58);ctx.moveTo(-42,-50);ctx.lineTo(-32,-44);ctx.moveTo(-38,-34);ctx.lineTo(-30,-28);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-31,-14);ctx.quadraticCurveTo(-20,-6,-12,-3);ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(-34,-108,12,Math.PI*1.1,Math.PI*1.5);ctx.stroke();
+      circle(-16,-62,2.5,'rgba(255,255,255,.75)');circle(-14,-42,2,'rgba(255,255,255,.6)');
+    });
+    circle(0,-10,2.5,SH);
+  }else{
+    txt('BANANA',0,-70,18,'#fff59d','#2a6fa8','center',4);
+  }
+  // 腕（ダブルバイセップス）
+  mirror(()=>{
+    limb([[-70,-118],[-116,-114]],'#d48d58',OL,28);
+    limb([[-114,-116],[-108,-180]],'#d48d58',OL,24);
+    circle(-68,-122,22,o.dressed?SHIRT:'#dc9560',OL,3);
+    ctx.save();ctx.translate(-94,-132);ctx.rotate(-0.2);
+    ell(0,0,26,19,'#dc9560');
+    ctx.beginPath();ctx.ellipse(0,0,26,19,0,Math.PI*1.02,Math.PI*1.98);ctx.strokeStyle=OL;ctx.lineWidth=3;ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.65)';ctx.beginPath();ctx.ellipse(-2,-4,14,9,0,Math.PI*1.2,Math.PI*1.7);ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle='#9a5a30';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-107,-144);ctx.quadraticCurveTo(-114,-156,-107,-168);ctx.stroke();
+    circle(-108,-186,16,'#dc9560',OL,3);
+    ctx.strokeStyle=SH;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-117,-192);ctx.lineTo(-100,-192);ctx.stroke();
+  });
+  if(o.dressed){
+    ctx.save();ctx.translate(116,-214);ctx.rotate(0.3);
+    ctx.beginPath();ctx.arc(0,30,34,Math.PI*1.25,Math.PI*1.85);ctx.arc(0,44,30,Math.PI*1.82,Math.PI*1.28,true);ctx.closePath();
+    fs('#ffe14d','#8a6d00',3);ctx.restore();
+  }
+  // 僧帽筋・首
+  ctx.beginPath();ctx.moveTo(-42,-136);ctx.quadraticCurveTo(-20,-142,-15,-162);ctx.lineTo(15,-162);ctx.quadraticCurveTo(20,-142,42,-136);ctx.closePath();
+  fs(o.dressed?SHIRT:'#d48d58',OL,3);
+  if(o.dressed){rr(-15,-166,30,26,4);fs('#d48d58');}
+  // 頭
+  ell(-30,-180,6,9,FACE,OL,2.5);ell(30,-180,6,9,FACE,OL,2.5);
+  ctx.beginPath();ctx.moveTo(-29,-200);ctx.lineTo(-29,-172);ctx.quadraticCurveTo(-27,-150,-12,-143);ctx.lineTo(12,-143);ctx.quadraticCurveTo(27,-150,29,-172);ctx.lineTo(29,-200);ctx.quadraticCurveTo(0,-214,-29,-200);ctx.closePath();
+  fs(FACE,OL,3);
+  ctx.strokeStyle=SH;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,-150);ctx.lineTo(0,-145);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-24,-170);ctx.quadraticCurveTo(-20,-158,-14,-152);ctx.moveTo(24,-170);ctx.quadraticCurveTo(20,-158,14,-152);ctx.stroke();
+  ctx.fillStyle='#151515';ctx.fillRect(-29,-200,7,22);ctx.fillRect(22,-200,7,22);
+  // リーゼント
+  ctx.beginPath();ctx.moveTo(-31,-194);ctx.quadraticCurveTo(-38,-226,-8,-232);ctx.quadraticCurveTo(26,-246,58,-226);ctx.quadraticCurveTo(40,-222,34,-208);ctx.lineTo(31,-194);ctx.quadraticCurveTo(0,-206,-31,-194);ctx.closePath();
+  fs('#151515','#000',2);
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-18,-224);ctx.quadraticCurveTo(10,-238,40,-230);ctx.stroke();
+  ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-22,-214);ctx.quadraticCurveTo(6,-226,30,-220);ctx.stroke();
+  // 眉
+  ctx.beginPath();ctx.moveTo(-23,-188);ctx.lineTo(-5,-183);ctx.lineTo(-6,-178);ctx.lineTo(-22,-182);ctx.closePath();fs('#151515');
+  ctx.beginPath();ctx.moveTo(23,-190);ctx.lineTo(5,-184);ctx.lineTo(6,-179);ctx.lineTo(22,-184);ctx.closePath();fs('#151515');
+  // 目：ウインク＋キメ目
+  ctx.strokeStyle='#151515';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-20,-171);ctx.quadraticCurveTo(-13,-176,-6,-171);ctx.stroke();
+  ell(13,-172,7,4.5,'#fff','#151515',2);circle(14,-172,3,'#151515');circle(15,-173,1,'#fff');
+  // 鼻
+  ctx.strokeStyle=SH;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(1,-170);ctx.lineTo(-3,-162);ctx.lineTo(2,-161);ctx.stroke();
+  // 口（歯キラーン）
+  ctx.beginPath();ctx.moveTo(-15,-156);ctx.quadraticCurveTo(0,-152,15,-157);ctx.quadraticCurveTo(10,-145,0,-145);ctx.quadraticCurveTo(-10,-145,-15,-156);ctx.closePath();
+  fs('#fff',OL,2.5);
+  ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-13,-152);ctx.lineTo(13,-152);ctx.stroke();
+  star(21,-151,7+Math.sin(now*8)*2.5,'#fff');
+  // 照れ線
+  ctx.strokeStyle='#d9503a';ctx.lineWidth=2;
+  for(const sx of [-24,15])for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(sx+i*4,-160);ctx.lineTo(sx+i*4+3,-166);ctx.stroke();}
+  // パンツ
+  if(o.towel){drawTowel(o.slip,o.down);}
+  else if(o.dressed){
+    ctx.beginPath();ctx.moveTo(-36,-4);ctx.lineTo(36,-4);ctx.lineTo(42,44);ctx.lineTo(4,44);ctx.lineTo(0,24);ctx.lineTo(-4,44);ctx.lineTo(-42,44);ctx.closePath();
+    fs('#2d3a8c',OL,3);
+  }else{
+    ctx.beginPath();ctx.moveTo(-36,-5);ctx.lineTo(36,-5);ctx.quadraticCurveTo(20,10,13,31);ctx.lineTo(-13,31);ctx.quadraticCurveTo(-20,10,-36,-5);ctx.closePath();
+    const sp=ctx.createLinearGradient(0,-5,0,31);sp.addColorStop(0,'#ff4d5e');sp.addColorStop(1,'#b8152a');
+    fs(sp,OL,3);
+    ctx.fillStyle='#ffd23f';ctx.fillRect(-34,-4,68,4);
+    const br=10+Math.min(6,((o.lv||1)-1)*1.2),bb=o.boing?Math.sin(now*18)*1.5:0;
+    ell(0,14+bb,br,br,'#ff5c6c','rgba(90,0,0,.4)',2);
+    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(-3,11+bb,5.5,Math.PI*1.1,Math.PI*1.6);ctx.stroke();
+    for(const [sx,sy,ph] of [[-140,-215,0],[132,-92,1.7],[-72,-30,3.1],[96,-236,4.4]]){
+      const k=(Math.sin(now*5+ph)+1)/2;if(k>0.3)star(sx,sy,11*k,'#fff6b0');
+    }
+  }
+  ctx.restore();
+}
+function manPose(m){
+  const p=clamp(m.t/m.enter,0,1),sh=(g.fx&&g.fx.shift&&!g.fx.pinned)?Math.sin(g.t*40)*7:0;
+  switch(m.type){
+    case 'zoom':return {x:W*0.42,y:lerp(320,300,p),s:lerp(0.3,2.6,easeIn(p))};
+    case 'below':return {x:W*0.40,y:lerp(H+290,455,easeOut(p)),s:1.5};
+    default:{const sx=m.side<0?-170:W+170;return {x:lerp(sx,W*0.40,easeOut(p))+sh,y:330+(p>=1?Math.sin(m.t*14)*3:0),s:1};}
+  }
+}
+function drawManObj(m){
+  const P=manPose(m);
+  const acc=g.fx&&g.fx.kind==='accident';
+  const slip=m.type==='towel'?clamp((m.t-m.enter)/m.react,0,1):0;
+  drawMan(P.x,P.y,P.s,{dressed:m.type==='fake',towel:m.type==='towel',slip,down:acc,lv:g.level,boing:!g.fx});
+  if(m.type==='towel'&&acc)drawFlare(P.x,P.y,P.s);
+  if(!g.fx||g.fx.kind==='accident'||g.fx.shift){
+    drawBubble(P.x+125*P.s,clamp(P.y-200*P.s,60,H-120),m.line);
+  }
+}
+function drawBubble(x,y,s){
+  ctx.font='bold 24px "Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif';
+  const w=ctx.measureText(s).width+36;x=clamp(x,10,W-w-10)+w/2;
+  rr(x-w/2,y-26,w,52,26);fs('#fff','#222',3);
+  ctx.beginPath();ctx.moveTo(x-w/2+30,y+22);ctx.lineTo(x-w/2+10,y+46);ctx.lineTo(x-w/2+56,y+24);ctx.closePath();fs('#fff');
+  ctx.beginPath();ctx.moveTo(x-w/2+30,y+25);ctx.lineTo(x-w/2+10,y+46);ctx.lineTo(x-w/2+56,y+25);ctx.strokeStyle='#222';ctx.lineWidth=3;ctx.stroke();
+  txt(s,x,y,24,'#c1121f');
+}
+
+/* ---------- 隠し演出 ---------- */
+const MOS=['#f0b88a','#e63946','#d9a07a','#c43040','#f6c9a3','#b8705a'];
+function drawMosaic(m){
+  const P=manPose(m),s=P.s,bs=Math.max(8,10*s);
+  const fx=g.fx,un=fx&&fx.shift&&!fx.pinned,off=un?easeOut(Math.min(1,fx.t/0.95))*70*s*fx.dir:0;
+  const x0=P.x-46*s+off,y0=P.y-12*s,w=92*s,h=(imgOk(IMG.man)?64:54)*s;
+  let i=0;
+  for(let y=y0;y<y0+h;y+=bs)for(let x=x0;x<x0+w;x+=bs){
+    i++;ctx.fillStyle=MOS[Math.abs(Math.floor(Math.sin(i*12.9898)*43758))%MOS.length];
+    ctx.fillRect(x,y,bs+0.5,bs+0.5);
+  }
+}
+function mosaicHint(){
+  const fx=g.fx;if(!(fx&&fx.shift&&!fx.pinned))return;
+  if(Math.floor(fx.t*8)%2===0)txt('ずれた！もう一回モザイク！ [1]',W/2,470,32,'#ff6b6b','#000',undefined,7);
+}
+function drawTowel(slip,down){
+  if(down){
+    ctx.beginPath();ctx.ellipse(0,124,54,14,0,0,Math.PI*2);fs('#f4f8ff','#7a8aa8',3);
+    ctx.strokeStyle='#8ecae6';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,124,40,8,0,0.2,Math.PI-0.2);ctx.stroke();
+    return;
+  }
+  ctx.save();ctx.translate(0,slip*8);ctx.rotate(slip*0.12+(slip>0.6?Math.sin(performance.now()/40)*0.03:0));
+  ctx.beginPath();ctx.moveTo(-42,-8);ctx.lineTo(42,-8);ctx.lineTo(47,46);ctx.lineTo(-47,46);ctx.closePath();fs('#f4f8ff','#7a8aa8',3);
+  ctx.fillStyle='#8ecae6';ctx.fillRect(-45,34,91,5);ctx.fillRect(-44,25,89,3);
+  ctx.beginPath();ctx.moveTo(26,-8);ctx.quadraticCurveTo(42,4,31,20);ctx.quadraticCurveTo(22,6,26,-8);ctx.closePath();fs('#e2ebf7','#7a8aa8',2);
+  if(slip>0.35)txt(slip>0.7?'ずるっ…！':'ずる…',70,30,16,'#fff','#c1121f','center',4);
+  ctx.restore();
+}
+function drawFlare(x,y,s){
+  const cy=y+14*s,r=110*s,gr=ctx.createRadialGradient(x,cy,0,x,cy,r);
+  gr.addColorStop(0,'#fff');gr.addColorStop(0.4,'#fffbe0');gr.addColorStop(1,'rgba(255,250,200,0)');
+  ctx.fillStyle=gr;ctx.fillRect(x-r,cy-r,r*2,r*2);
+  ctx.fillStyle='rgba(255,255,240,.95)';ctx.fillRect(0,cy-12*s,W,24*s);
+  circle(x,cy,48*s,'#fff');
+}
+function drawSteam(m,t){
+  const P=manPose(m),s=P.s,cy=P.y+14*s;
+  for(let i=0;i<10;i++){
+    const a=i/10*Math.PI*2;
+    ctx.globalAlpha=0.88;circle(P.x+Math.cos(a+t)*34*s,cy+Math.sin(a*2+t*2)*16*s-t*8,(30+(i%3)*8)*s,'#f2f6ff');
+  }
+  ctx.globalAlpha=1;circle(P.x,cy,44*s,'#fff');
+  txt('ほわ〜ん♨',P.x+110*s,P.y-20*s,24,'#7a9cc6','#fff');
+}
+function drawTelop(t){
+  const off=W*(1-easeOut(Math.min(1,t/0.15)));
+  ctx.save();ctx.translate(off,0);
+  ctx.fillStyle='#c1121f';ctx.fillRect(0,398,W,134);
+  ctx.fillStyle='#fff';ctx.fillRect(0,404,W,4);ctx.fillRect(0,522,W,4);
+  txt('※ ただいま自主規制中です ※',W/2,445,46,'#fff','#000',undefined,8);
+  txt('そのまましばらくお楽しみください',W/2,484,20,'#ffe066','#000',undefined,5);
+  ctx.restore();
+}
+function drawStandby(t){
+  const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#bde6ff');gr.addColorStop(1,'#fff4c9');
+  ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  ell(250,560,420,170,'#9be29b');ell(760,580,420,190,'#7fd47f');
+  const fl=[[120,420,'#ff8ad8'],[260,460,'#ffe066'],[420,440,'#ff6b6b'],[600,470,'#c8a6ff'],[760,430,'#ff8ad8'],[880,470,'#ffe066']];
+  for(const [x,y,c] of fl){
+    ctx.fillStyle='#3e8e41';ctx.fillRect(x-2,y,4,40);
+    for(let k=0;k<6;k++){const a=k/6*Math.PI*2+t*2;circle(x+Math.cos(a)*14,y+Math.sin(a)*14,10,c);}
+    circle(x,y,9,'#fff59d');
+  }
+  txt('しばらくお待ちください',W/2,220+Math.sin(t*6)*6,58,'#fff','#4a7bd6',undefined,10);
+  txt('〜 カメラ切り替え中 〜',W/2,300,24,'#4a7bd6','#fff',undefined,6);
+}
+function drawAccident(fx){
+  const a=1-fx.t/fx.dur;
+  ctx.fillStyle=`rgba(200,0,20,${0.35*a+(Math.random()<0.3?0.15:0)})`;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<8;i++){ctx.fillStyle=pick(['#0ff6','#f0f6','#ff06','#fff4']);ctx.fillRect(0,rand(0,H),W,rand(2,14));}
+  ctx.fillStyle='rgba(0,0,0,.25)';for(let y=0;y<H;y+=4)ctx.fillRect(0,y,W,1);
+  const sc=1+Math.max(0,0.4-fx.t)*2;
+  ctx.save();ctx.translate(W/2,H/2-30);ctx.rotate(-0.08);ctx.scale(sc,sc);
+  txt('⚠ 放送事故！！ ⚠',0,0,76,'#ffe066','#000',undefined,12);ctx.restore();
+  txt(fx.reason,W/2,H/2+60,30,'#fff','#000',undefined,7);
+}
+function drawDanger(m){
+  const total=m.enter+m.react,frac=clamp(m.t/total,0,1);
+  const vg=ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.85);
+  vg.addColorStop(0,'rgba(255,0,0,0)');vg.addColorStop(1,`rgba(255,0,0,${frac*0.45*(0.7+0.3*Math.sin(g.t*30))})`);
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  rr(330,514,300,16,8);fs('#0008','#fff8',2);
+  rr(332,516,296*(1-frac),12,6);fs(frac>0.66?'#ff3b3b':frac>0.33?'#ffa53b':'#ffe066');
+  txt('放送事故まで',270,522,15,'#fff','#000',undefined,4);
+}
+function drawHUD(){
+  rr(14,14,84,30,15);fs('#e0202f');txt('● LIVE',56,30,16,'#fff');
+  txt('同接 '+fmt(g.viewers)+'人',110,30,18,'#fff','#000','left',4);
+  txt('Lv.'+g.level,110,56,14,'#ffb6e1','#000','left',4);
+  txt('SCORE '+fmt(g.score),W-16,30,24,'#ffe066','#000','right',5);
+  if(g.combo>=2)txt(g.combo+' COMBO',W-16,58,18,'#7fffd4','#000','right',4);
+  txt('事故',W-108,86,15,'#fff','#000','right',4);
+  for(let i=0;i<3;i++)txt(i<g.acc?'✕':'○',W-88+i*28,86,22,i<g.acc?'#ff3b3b':'#ffffff55','#000','center',4);
+  for(const p of g.pops){
+    ctx.globalAlpha=1-p.t/1.1;txt(p.text,W/2,150-p.t*40,34,p.color,'#000',undefined,7);ctx.globalAlpha=1;
+  }
+}
+function draw(){
+  ctx.save();
+  if(st==='play'&&g.shake>0)ctx.translate(rand(-16,16)*g.shake,rand(-16,16)*g.shake);
+  const fx=g.fx,ek=fx?(fx.kind==='over'?fx.a:fx.kind):null;
+  if(ek==='camera'){drawStandby(fx.t);}
+  else{
+    drawRoom();
+    if(g.man&&!(fx&&fx.kind==='fakeok'))drawManObj(g.man);
+    if(ek==='mosaic')drawMosaic(g.man);
+    if(ek==='telop')drawTelop(fx.t);
+    if(ek==='steam')drawSteam(g.man,fx.t);
+    if(ek==='mosaic')mosaicHint();
+    drawStreamer();
+  }
+  if(g.man&&!fx)drawDanger(g.man);
+  if(fx&&fx.kind==='accident')drawAccident(fx);
+  ctx.restore();
+  if(st!=='title')drawHUD();
+}
+
+/* ---------- 入力 ---------- */
+const KEYS={'4':'steam',f:'steam',';':'steam','1':'mosaic',a:'mosaic',j:'mosaic','2':'camera',s:'camera',k:'camera','3':'telop',d:'telop',l:'telop'};
+addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  const k=e.key.toLowerCase();
+  if((k===' '||k==='enter')&&st!=='play'){e.preventDefault();start();return;}
+  if(KEYS[k])press(KEYS[k]);
+});
+document.querySelectorAll('.btn').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();press(b.dataset.a);}));
+function flashBtn(a){const b=document.querySelector(`.btn[data-a="${a}"]`);b.classList.add('on');setTimeout(()=>b.classList.remove('on'),110);}
+$('startBtn').onclick=start;$('retryBtn').onclick=start;
+
+let last=performance.now();
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
